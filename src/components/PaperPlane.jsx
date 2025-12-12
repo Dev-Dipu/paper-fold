@@ -31,24 +31,17 @@ export default function PaperPlane({ onShapeChange }) {
     const changeShape = () => {
         if (tlRef.current && tlRef.current.isActive()) return;
 
-        // Sequence: 0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 0...
-        // Shark -> Flat -> Bird -> Flat -> Fox -> Flat -> Shark...
-        const nextIndex = (shapeIndex + 1) % shapes.length;
-        // However, we want to jump 2 steps (Shark -> Flat(auto) -> Fox) if we want "Next Animal"
-        // But the shapes array already includes Flats in between: [Shark, Flat, Bird, Flat, Fox, Flat]
-        // So we just go to nextIndex (Flat), then automatically to nextIndex+1 (Animal)?
-        // Actually, let's keep it simple: Button click triggers Morph to Next Animal via Flat.
+        // Sequence: Current -> Flat -> Target
+        // We ensure a distinct "Flat Paper" state in the middle.
 
         let targetIndex = (shapeIndex + 2) % shapes.length;
         let flatIndex = (shapeIndex + 1) % shapes.length;
-
-        // If currently on Flat (odd index), this logic might desync, but we assume we start on Animal(0).
 
         const currentData = shapes[shapeIndex];
         const flatData = shapes[flatIndex];
         const targetData = shapes[targetIndex];
 
-        // Ensure we have data for all polys, fallback to 0 if length mismatch
+        // Ensure we supply data if arrays differ in length
         const getPoly = (arr, i) => arr[i] || arr[0];
 
         // Notify parent immediately for BG change
@@ -59,10 +52,7 @@ export default function PaperPlane({ onShapeChange }) {
         // 1. Pause Float
         gravityTl.current.pause();
 
-        // Reset rotation
-        gsap.to(wrapperRef.current, { rotation: 0, y: 0, duration: 0.5 });
-
-        // 2. Prepare Interpolators for ALL polygons
+        // 2. Prepare Interpolators
         const interpolators = currentData.map((poly, i) => {
             const flatPoly = getPoly(flatData, i);
             const targetPoly = getPoly(targetData, i);
@@ -80,6 +70,7 @@ export default function PaperPlane({ onShapeChange }) {
             };
         });
 
+        // 3. Create Master Timeline
         tlRef.current = gsap.timeline({
             onComplete: () => {
                 setShapeIndex(targetIndex);
@@ -87,74 +78,106 @@ export default function PaperPlane({ onShapeChange }) {
             },
         });
 
-        // --- Phase 1: Unfold to Flat ---
-        const p1 = { t: 0 };
-        tlRef.current.to(p1, {
-            t: 1,
-            duration: 0.8,
-            ease: "power2.inOut",
-            onUpdate: () => {
-                interpolators.forEach((interp, i) => {
-                    if (polyRefs.current[i]) {
+        // --- Container Dynamics ---
+        // 1. Flattening: slight rotation, scale down slightly
+        tlRef.current.to(
+            wrapperRef.current,
+            {
+                rotation: 15, // Rotate as it unfolds
+                scale: 0.9,
+                duration: 0.8,
+                ease: "power2.inOut",
+            },
+            0
+        );
+
+        // 2. The Pop Up: Rotate back, Scale up
+        // Starts after flat state is reached
+        tlRef.current.to(
+            wrapperRef.current,
+            {
+                rotation: 0,
+                scale: 1,
+                duration: 1.0,
+                ease: "elastic.out(1, 0.5)",
+            },
+            1.0
+        ); // Starts at 1.0s (after slight pause)
+
+        // --- Polygon Morphing ---
+        // Stagger setup
+        const polyProxies = currentData.map(() => ({ t: 0 }));
+
+        // We calculate max durations to ensure sync
+        const unfoldDuration = 0.8;
+        const flatHold = 0.1; // Short pause at flat state
+        const refoldStart = unfoldDuration + flatHold;
+
+        interpolators.forEach((interp, i) => {
+            if (!polyRefs.current[i]) return;
+
+            // Smaller stagger for a more uniform "sheet" feel unfolding
+            const stagger = Math.random() * 0.15;
+
+            // --- Phase 1: Unfold to Flat ---
+            const p1 = polyProxies[i];
+            tlRef.current.to(
+                p1,
+                {
+                    t: 1,
+                    duration: unfoldDuration,
+                    ease: "power2.inOut",
+                    onUpdate: () => {
                         polyRefs.current[i].setAttribute(
                             "d",
                             interp.toFlat(p1.t)
                         );
-                    }
-                });
-            },
-        });
-
-        // Parallel Color Tween Phase 1
-        interpolators.forEach((interp, i) => {
-            if (polyRefs.current[i]) {
-                gsap.to(
-                    polyRefs.current[i],
-                    {
-                        fill: interp.flatColor,
-                        duration: 0.8,
-                        ease: "power2.inOut",
                     },
-                    0
-                );
-            }
-        });
+                },
+                stagger
+            );
 
-        // Tiny pause
-        tlRef.current.to({}, { duration: 0.05 });
+            tlRef.current.to(
+                polyRefs.current[i],
+                {
+                    fill: interp.flatColor,
+                    duration: unfoldDuration,
+                    ease: "power2.inOut",
+                },
+                stagger
+            );
 
-        // --- Phase 2: Refold to Target ---
-        const p2 = { t: 0 };
-        tlRef.current.to(p2, {
-            t: 1,
-            duration: 1.0,
-            ease: "back.out(1.2)", // Nice satisfying pop
-            onUpdate: () => {
-                interpolators.forEach((interp, i) => {
-                    if (polyRefs.current[i]) {
-                        polyRefs.current[i].setAttribute(
-                            "d",
-                            interp.toNext(p2.t)
-                        );
-                    }
-                });
-            },
-        });
+            // --- Phase 2: Refold to Target ---
+            // Distinct start time for all pieces after the flat phase
+            const p2 = { t: 0 };
 
-        // Parallel Color Tween Phase 2
-        const phase2Start = 0.85;
-        interpolators.forEach((interp, i) => {
-            if (polyRefs.current[i]) {
-                gsap.to(
-                    polyRefs.current[i],
-                    {
-                        fill: interp.nextColor,
-                        duration: 1.0,
-                        ease: "power2.out",
+            tlRef.current.to(
+                p2,
+                {
+                    t: 1,
+                    duration: 1.1,
+                    ease: "back.out(1.2)", // Springy pop up
+                    onUpdate: () => {
+                        if (polyRefs.current[i]) {
+                            polyRefs.current[i].setAttribute(
+                                "d",
+                                interp.toNext(p2.t)
+                            );
+                        }
                     },
-                    phase2Start
-                );
-            }
+                },
+                refoldStart + stagger
+            ); // Apply stagger again for refolding
+
+            tlRef.current.to(
+                polyRefs.current[i],
+                {
+                    fill: interp.nextColor,
+                    duration: 0.9,
+                    ease: "power1.out",
+                },
+                refoldStart + stagger
+            );
         });
     };
 
@@ -167,32 +190,8 @@ export default function PaperPlane({ onShapeChange }) {
                 <svg
                     viewBox="0 0 200 200"
                     className="w-full h-full overflow-visible"
-                    style={{ filter: "url(#grain)" }} // Apply texture
+                    // Filter removed
                 >
-                    {/* Filter Definition */}
-                    <defs>
-                        <filter id="grain">
-                            <feTurbulence
-                                type="fractalNoise"
-                                baseFrequency="0.85"
-                                numOctaves="3"
-                                stitchTiles="stitch"
-                            />
-                            <feColorMatrix type="saturate" values="0" />
-                            <feComponentTransfer>
-                                <feFuncA type="linear" slope="0.3" />{" "}
-                                {/* Reduced opacity of grain */}
-                            </feComponentTransfer>
-                            <feComposite operator="in" in2="SourceGraphic" />{" "}
-                            {/* Grain ONLY inside shape */}
-                            <feComposite
-                                operator="over"
-                                in2="SourceGraphic"
-                            />{" "}
-                            {/* Blend on top */}
-                        </filter>
-                    </defs>
-
                     {/* Shadow Layer */}
                     <ellipse
                         cx="100"
@@ -227,11 +226,11 @@ export default function PaperPlane({ onShapeChange }) {
             {/* Button is handled by Home usually */}
             <button
                 onClick={changeShape}
-                className="px-8 py-3 text-sm tracking-widest uppercase font-semibold
+                className="px-8 py-3 -mt-20 text-sm tracking-widest uppercase font-semibold
                            bg-white/40 backdrop-blur-md border border-white/40 
                            text-slate-700 rounded-sm shadow-xl 
                            hover:bg-white/60 hover:scale-105 active:scale-95 
-                           transition-all duration-300"
+                           transition-all duration-300 cursor-pointer"
             >
                 Change Shape
             </button>

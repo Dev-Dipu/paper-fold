@@ -20,35 +20,15 @@ const birdCols = {
     beak: "#4A044E",
     shadow: "#86198F",
 };
-const foxCols = {
-    base: "#FB923C",
-    dark: "#EA580C",
-    darker: "#9A3412",
-    light: "#FDBA74",
-    white: "#F8FAFC",
-    shadow: "#7C2D12",
-};
+
 const butterflyCols = {
-    base: "#0EA5E9",
-    dark: "#0284C7",
-    darker: "#0369A1",
-    light: "#7DD3FC",
-    body: "#0C4A6E",
+    base: "#F43F5E", // rose-500
+    dark: "#E11D48", // rose-600
+    darker: "#BE123C", // rose-700
+    light: "#FB7185", // rose-400
+    body: "#881337", // rose-900
 };
-const elephantCols = {
-    base: "#64748B",
-    dark: "#475569",
-    darker: "#334155",
-    light: "#94A3B8",
-    tusk: "#F1F5F9",
-};
-const dogCols = {
-    base: "#F97316",
-    dark: "#C2410C",
-    darker: "#9A3412",
-    light: "#FDBA74",
-    white: "#FFF7ED",
-};
+
 const swanCols = {
     base: "#8B5CF6",
     dark: "#7C3AED",
@@ -56,20 +36,14 @@ const swanCols = {
     light: "#C4B5FD",
     beak: "#F59E0B",
 };
-const rabbitCols = {
-    base: "#D6D3D1",
-    dark: "#A8A29E",
-    darker: "#78716C",
-    light: "#E7E5E4",
-    white: "#FFFFFF",
-};
+
 const flatCols = ["#F8FAFC", "#F1F5F9", "#E2E8F0", "#CBD5E1", "#94A3B8"];
 
 // --- 1. BUTTERFLY (Symmetrical) ---
 const butterflyPolys = [
     // Body (Thorax/Abdomen)
     { d: "M95 60 L105 60 L102 140 Z", fill: butterflyCols.body },
-    { d: "M102 140 L105 60 L98 140 Z", fill: "#0ea5e9" },
+    { d: "M102 140 L105 60 L98 140 Z", fill: butterflyCols.base },
     // Wing Left Upper
     { d: "M95 70 L20 20 L95 100 Z", fill: butterflyCols.base },
     { d: "M20 20 L95 100 L50 80 Z", fill: butterflyCols.dark },
@@ -93,56 +67,6 @@ const butterflyPolys = [
 ];
 while (butterflyPolys.length < 100) butterflyPolys.push(hide);
 
-// --- 2. FOX (Sitting) ---
-const foxPolys = [
-    // Head
-    { d: "M130 50 L110 30 L150 30 Z", fill: foxCols.dark }, // Ear L
-    { d: "M160 40 L180 30 L170 60 Z", fill: foxCols.dark }, // Ear R
-    { d: "M150 30 L130 50 L160 40 Z", fill: foxCols.white }, // Ear Inner
-    { d: "M130 50 L170 60 L150 80 Z", fill: foxCols.base }, // Forehead
-    { d: "M110 70 L130 50 L150 80 Z", fill: foxCols.darker }, // Cheek L
-    { d: "M170 60 L190 70 L150 80 Z", fill: foxCols.base }, // Cheek R
-    { d: "M150 80 L140 100 L160 100 Z", fill: foxCols.white }, // Snout
-    { d: "M140 100 L160 100 L150 110 Z", fill: "#000" }, // Nose Tip
-    // Body
-    { d: "M110 70 L90 120 L130 120 Z", fill: foxCols.base }, // Chest
-    { d: "M130 120 L90 120 L110 160 Z", fill: foxCols.white }, // Belly
-    { d: "M110 160 L130 120 L150 150 Z", fill: foxCols.shadow }, // Leg Front R
-    { d: "M90 120 L70 150 L110 160 Z", fill: foxCols.darker }, // Leg Front L
-    { d: "M150 80 L190 70 L170 110 Z", fill: foxCols.base }, // Back Arch
-    // Tail (Bushy Left)
-    { d: "M90 120 L40 80 L20 140 Z", fill: foxCols.base }, // Tail Main
-    { d: "M20 140 L40 80 L60 130 Z", fill: foxCols.white }, // Tail Tip
-    { d: "M40 80 L90 120 L70 90 Z", fill: foxCols.darker }, // Tail Shadow
-];
-while (foxPolys.length < 100) foxPolys.push(hide);
-
-// --- 3. ELEPHANT (Standing) ---
-const elephantPolys = [
-    // Head & Trunk
-    { d: "M120 40 L80 60 L140 60 Z", fill: elephantCols.base }, // Head Top
-    { d: "M80 60 L90 100 L110 80 Z", fill: elephantCols.dark }, // Trunk Base L
-    { d: "M90 100 L70 130 L100 110 Z", fill: elephantCols.base }, // Trunk Mid
-    { d: "M70 130 L60 140 L80 135 Z", fill: elephantCols.darker }, // Trunk Tip
-    { d: "M100 110 L110 80 L120 100 Z", fill: elephantCols.base }, // Face
-    // Ears
-    { d: "M80 60 L40 50 L60 90 Z", fill: elephantCols.light }, // Ear L
-    { d: "M40 50 L60 90 L80 60 Z", fill: elephantCols.base }, // Ear L fold
-    { d: "M140 60 L180 50 L160 90 Z", fill: elephantCols.light }, // Ear R
-    { d: "M180 50 L140 60 L160 90 Z", fill: elephantCols.base }, // Ear R fold
-    // Tusks
-    { d: "M85 105 L95 105 L90 120 Z", fill: elephantCols.tusk }, // Tusk L
-    { d: "M105 105 L115 105 L110 120 Z", fill: elephantCols.tusk }, // Tusk R
-    // Body (Hunchback)
-    { d: "M140 60 L160 90 L120 120 Z", fill: elephantCols.base }, // Back
-    { d: "M120 120 L160 90 L160 140 Z", fill: elephantCols.dark }, // Rear
-    // Legs
-    { d: "M90 100 L90 150 L110 140 Z", fill: elephantCols.darker }, // Leg Front L
-    { d: "M110 140 L130 150 L120 120 Z", fill: elephantCols.base }, // Leg Front R
-    { d: "M160 140 L140 150 L150 120 Z", fill: elephantCols.darker }, // Leg Back
-];
-while (elephantPolys.length < 100) elephantPolys.push(hide);
-
 // --- 4. BIRD (Vertical) ---
 const birdPolys = [
     // Head / Beak
@@ -164,29 +88,6 @@ const birdPolys = [
     { d: "M120 150 L100 160 L130 160 Z", fill: birdCols.dark },
 ];
 while (birdPolys.length < 100) birdPolys.push(hide);
-
-// --- 5. DOG (Shiba) ---
-const dogPolys = [
-    // Head
-    { d: "M90 50 L110 50 L100 80 Z", fill: dogCols.base }, // Face
-    { d: "M100 80 L95 90 L105 90 Z", fill: dogCols.white }, // Muzzle
-    { d: "M95 90 L105 90 L100 95 Z", fill: "#000" }, // Nose
-    { d: "M90 50 L80 30 L95 50 Z", fill: dogCols.dark }, // Ear L
-    { d: "M110 50 L120 30 L105 50 Z", fill: dogCols.dark }, // Ear R
-    // Chest / Body
-    { d: "M90 80 L70 100 L110 100 Z", fill: dogCols.base }, // Chest
-    { d: "M100 80 L110 100 L130 80 Z", fill: dogCols.base }, // Neck Back
-    { d: "M70 100 L110 100 L90 140 Z", fill: dogCols.white }, // Belly
-    { d: "M130 80 L140 120 L110 130 Z", fill: dogCols.dark }, // Back
-    // Legs
-    { d: "M90 140 L80 170 L100 160 Z", fill: dogCols.darker }, // Leg Front L
-    { d: "M110 130 L120 160 L100 140 Z", fill: dogCols.base }, // Leg Front R
-    { d: "M140 120 L140 160 L120 140 Z", fill: dogCols.darker }, // Leg Back
-    // Tail (Curly)
-    { d: "M140 80 L160 80 L150 100 Z", fill: dogCols.light },
-    { d: "M150 100 L140 80 L135 90 Z", fill: dogCols.base },
-];
-while (dogPolys.length < 100) dogPolys.push(hide);
 
 // --- 6. SWAN (Swimming) ---
 const swanPolys = [
@@ -246,21 +147,6 @@ const sharkPolys = [
 ];
 while (sharkPolys.length < 100) sharkPolys.push(hide);
 
-// --- 8. RABBIT (Crouching) ---
-const rabbitPolys = [
-    // Head / Ears
-    { d: "M120 90 L90 80 L130 80 Z", fill: rabbitCols.base }, // Head
-    { d: "M90 80 L90 20 L100 80 Z", fill: rabbitCols.light }, // Ear L
-    { d: "M100 80 L110 30 L115 80 Z", fill: rabbitCols.light }, // Ear R
-    // Body / Legs
-    { d: "M120 90 L110 120 L140 110 Z", fill: rabbitCols.base }, // Neck
-    { d: "M110 120 L100 150 L140 140 Z", fill: rabbitCols.dark }, // Body
-    { d: "M140 140 L160 130 L150 160 Z", fill: rabbitCols.darker }, // Haunch
-    { d: "M160 160 L140 160 L150 170 Z", fill: rabbitCols.white }, // Tail
-    { d: "M100 150 L90 170 L110 165 Z", fill: rabbitCols.darker }, // Front Leg
-];
-while (rabbitPolys.length < 100) rabbitPolys.push(hide);
-
 // --- FLAT ---
 const flatPolysGen = [];
 for (let i = 0; i < 100; i++) {
@@ -279,47 +165,19 @@ export const flatPolys = flatPolysGen;
 export const shapes = [
     butterflyPolys,
     flatPolys,
-    foxPolys,
-    flatPolys,
-    elephantPolys,
-    flatPolys,
     birdPolys,
-    flatPolys,
-    dogPolys,
-    flatPolys,
-    swanPolys,
     flatPolys,
     sharkPolys,
     flatPolys,
-    rabbitPolys,
+    swanPolys,
     flatPolys,
 ];
 
 export const shapeThemes = [
     {
         name: "Butterfly",
-        bg: "from-cyan-200 via-sky-100 to-white",
-        accent: "text-cyan-600",
-    },
-    {
-        name: "Fold",
-        bg: "from-gray-200 via-white to-white",
-        accent: "text-gray-400",
-    },
-    {
-        name: "Fox",
-        bg: "from-orange-200 via-amber-100 to-white",
-        accent: "text-orange-600",
-    },
-    {
-        name: "Fold",
-        bg: "from-gray-200 via-white to-white",
-        accent: "text-gray-400",
-    },
-    {
-        name: "Elephant",
-        bg: "from-slate-300 via-gray-200 to-white",
-        accent: "text-slate-600",
+        bg: "from-rose-200 via-orange-100 to-white",
+        accent: "text-rose-600",
     },
     {
         name: "Fold",
@@ -337,26 +195,6 @@ export const shapeThemes = [
         accent: "text-gray-400",
     },
     {
-        name: "Dog",
-        bg: "from-orange-300 via-red-100 to-white",
-        accent: "text-orange-700",
-    },
-    {
-        name: "Fold",
-        bg: "from-gray-200 via-white to-white",
-        accent: "text-gray-400",
-    },
-    {
-        name: "Swan",
-        bg: "from-violet-200 via-purple-100 to-white",
-        accent: "text-violet-600",
-    },
-    {
-        name: "Fold",
-        bg: "from-gray-200 via-white to-white",
-        accent: "text-gray-400",
-    },
-    {
         name: "Shark",
         bg: "from-blue-200 via-sky-100 to-white",
         accent: "text-blue-600",
@@ -367,9 +205,9 @@ export const shapeThemes = [
         accent: "text-gray-400",
     },
     {
-        name: "Rabbit",
-        bg: "from-stone-200 via-warm-gray-100 to-white",
-        accent: "text-stone-600",
+        name: "Swan",
+        bg: "from-violet-200 via-purple-100 to-white",
+        accent: "text-violet-600",
     },
     {
         name: "Fold",
