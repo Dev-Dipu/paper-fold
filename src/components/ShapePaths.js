@@ -61,8 +61,8 @@ const butterflyPolys = [
     { d: "M105 100 L160 160 L105 130 Z", fill: butterflyCols.dark },
     { d: "M160 160 L105 130 L140 140 Z", fill: butterflyCols.base },
     // Antennae
-    { d: "M95 60 L85 40 L94 58 Z", fill: "#000" },
-    { d: "M105 60 L115 40 L106 58 Z", fill: "#000" },
+    { d: "M95 60 L85 40 L94 62 Z", fill: "#F43F5E" },
+    { d: "M105 60 L115 40 L106 62 Z", fill: "#F43F5E" },
     // Fillers
 ];
 while (butterflyPolys.length < 100) butterflyPolys.push(hide);
@@ -148,18 +148,26 @@ const sharkPolys = [
 while (sharkPolys.length < 100) sharkPolys.push(hide);
 
 // --- FLAT ---
-const flatPolysGen = [];
-for (let i = 0; i < 100; i++) {
-    const r = Math.floor(i / 10),
-        c = i % 10;
-    const x = c * 20,
-        y = r * 20;
-    flatPolysGen.push({
-        d: `M${x} ${y} L${x + 20} ${y} L${x + 10} ${y + 20} Z`,
-        fill: flatCols[i % 5],
-    });
+const flatPolys = [];
+const SIZE = 20;
+
+for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
+        const x0 = x * SIZE;
+        const y0 = y * SIZE;
+
+        flatPolys.push({
+            d: `
+              M ${x0} ${y0}
+              L ${x0 + SIZE} ${y0}
+              L ${x0 + SIZE} ${y0 + SIZE}
+              L ${x0} ${y0 + SIZE}
+              Z
+            `,
+            fill: flatCols[(x + y) % flatCols.length],
+        });
+    }
 }
-export const flatPolys = flatPolysGen;
 
 // --- EXPORT ---
 export const shapes = [

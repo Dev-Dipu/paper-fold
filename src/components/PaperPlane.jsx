@@ -1,221 +1,174 @@
+"use client";
+
 import React, { useState, useRef, useEffect } from "react";
 import { interpolate } from "flubber";
 import gsap from "gsap";
 import { shapes, shapeThemes } from "./ShapePaths";
 import { useAntigravity } from "../hooks/useAntigravity";
 
+const CENTER = { x: 100, y: 100 };
+
+// --- PHYSICS-BASED DELAY ---
+function faceDelay(pathD) {
+    const pts = pathD.match(/[-\d.]+/g).map(Number);
+    let cx = 0,
+        cy = 0;
+
+    for (let i = 0; i < pts.length; i += 2) {
+        cx += pts[i];
+        cy += pts[i + 1];
+    }
+
+    cx /= pts.length / 2;
+    cy /= pts.length / 2;
+
+    const d = Math.hypot(cx - CENTER.x, cy - CENTER.y);
+    return gsap.utils.mapRange(0, 140, 0, 0.25, d);
+}
+
 export default function PaperPlane({ onShapeChange }) {
     const [shapeIndex, setShapeIndex] = useState(0);
 
-    // Refs for our polygons. We use a dynamic array based on data length.
     const polyRefs = useRef([]);
     const wrapperRef = useRef(null);
     const tlRef = useRef(null);
 
-    // Antigravity hook
     const gravityTl = useAntigravity(wrapperRef);
 
-    // Initial Render Setup
+    // --- INIT ---
     useEffect(() => {
-        const currentPolys = shapes[0]; // Start with Shark
-        currentPolys.forEach((poly, i) => {
-            if (polyRefs.current[i]) {
-                polyRefs.current[i].setAttribute("d", poly.d);
-                polyRefs.current[i].setAttribute("fill", poly.fill);
-            }
+        shapes[0].forEach((p, i) => {
+            polyRefs.current[i]?.setAttribute("d", p.d);
+            polyRefs.current[i]?.setAttribute("fill", p.fill);
         });
-        // Notify parent of initial theme
-        if (onShapeChange) onShapeChange(shapeThemes[0]);
+        onShapeChange?.(shapeThemes[0]);
     }, []);
 
     const changeShape = () => {
-        if (tlRef.current && tlRef.current.isActive()) return;
+        if (tlRef.current?.isActive()) return;
 
-        // Sequence: Current -> Flat -> Target
-        // We ensure a distinct "Flat Paper" state in the middle.
+        const current = shapeIndex;
+        const flat = (current + 1) % shapes.length;
+        const next = (current + 2) % shapes.length;
 
-        let targetIndex = (shapeIndex + 2) % shapes.length;
-        let flatIndex = (shapeIndex + 1) % shapes.length;
+        const A = shapes[current];
+        const F = shapes[flat];
+        const B = shapes[next];
 
-        const currentData = shapes[shapeIndex];
-        const flatData = shapes[flatIndex];
-        const targetData = shapes[targetIndex];
-
-        // Ensure we supply data if arrays differ in length
-        const getPoly = (arr, i) => arr[i] || arr[0];
-
-        // Notify parent immediately for BG change
-        if (onShapeChange) {
-            onShapeChange(shapeThemes[targetIndex]);
-        }
-
-        // 1. Pause Float
         gravityTl.current.pause();
+        onShapeChange?.(shapeThemes[next]);
 
-        // 2. Prepare Interpolators
-        const interpolators = currentData.map((poly, i) => {
-            const flatPoly = getPoly(flatData, i);
-            const targetPoly = getPoly(targetData, i);
+        const interp = A.map((p, i) => ({
+            toFlat: interpolate(p.d, F[i].d, { maxSegmentLength: 2 }),
+            toNext: interpolate(F[i].d, B[i].d, { maxSegmentLength: 2 }),
+            from: p,
+            flat: F[i],
+            next: B[i],
+        }));
 
-            return {
-                toFlat: interpolate(poly.d, flatPoly.d, {
-                    maxSegmentLength: 2,
-                }),
-                toNext: interpolate(flatPoly.d, targetPoly.d, {
-                    maxSegmentLength: 2,
-                }),
-                currColor: poly.fill,
-                flatColor: flatPoly.fill,
-                nextColor: targetPoly.fill,
-            };
-        });
+        const unfold = 0.9;
+        const pause = 0.15;
+        const refoldStart = unfold + pause;
 
-        // 3. Create Master Timeline
         tlRef.current = gsap.timeline({
             onComplete: () => {
-                setShapeIndex(targetIndex);
+                setShapeIndex(next);
                 gravityTl.current.resume();
             },
         });
 
-        // --- Container Dynamics ---
-        // 1. Flattening: slight rotation, scale down slightly
-        tlRef.current.to(
-            wrapperRef.current,
-            {
-                rotation: 15, // Rotate as it unfolds
-                scale: 0.9,
-                duration: 0.8,
-                ease: "power2.inOut",
-            },
-            0
-        );
+        // --- CONTAINER FLATTEN ---
+        tlRef.current.to(wrapperRef.current, {
+            rotation: 18,
+            scale: 0.88,
+            duration: unfold,
+            ease: "power2.inOut",
+        });
 
-        // 2. The Pop Up: Rotate back, Scale up
-        // Starts after flat state is reached
+        // --- CONTAINER POP ---
         tlRef.current.to(
             wrapperRef.current,
             {
                 rotation: 0,
                 scale: 1,
-                duration: 1.0,
-                ease: "elastic.out(1, 0.5)",
+                duration: 1.2,
+                ease: "elastic.out(1, 0.6)",
             },
-            1.0
-        ); // Starts at 1.0s (after slight pause)
+            refoldStart
+        );
 
-        // --- Polygon Morphing ---
-        // Stagger setup
-        const polyProxies = currentData.map(() => ({ t: 0 }));
+        interp.forEach((it, i) => {
+            const el = polyRefs.current[i];
+            if (!el) return;
 
-        // We calculate max durations to ensure sync
-        const unfoldDuration = 0.8;
-        const flatHold = 0.1; // Short pause at flat state
-        const refoldStart = unfoldDuration + flatHold;
+            const delay = faceDelay(it.from.d);
 
-        interpolators.forEach((interp, i) => {
-            if (!polyRefs.current[i]) return;
-
-            // Smaller stagger for a more uniform "sheet" feel unfolding
-            const stagger = Math.random() * 0.15;
-
-            // --- Phase 1: Unfold to Flat ---
-            const p1 = polyProxies[i];
+            // --- UNFOLD (NO ROTATION, NO SCALE) ---
+            const p1 = { t: 0 };
             tlRef.current.to(
                 p1,
                 {
                     t: 1,
-                    duration: unfoldDuration,
-                    ease: "power2.inOut",
+                    duration: unfold,
+                    ease: "expo.inOut",
                     onUpdate: () => {
-                        polyRefs.current[i].setAttribute(
-                            "d",
-                            interp.toFlat(p1.t)
-                        );
+                        el.setAttribute("d", it.toFlat(p1.t));
                     },
                 },
-                stagger
+                delay
             );
 
             tlRef.current.to(
-                polyRefs.current[i],
-                {
-                    fill: interp.flatColor,
-                    duration: unfoldDuration,
-                    ease: "power2.inOut",
-                },
-                stagger
+                el,
+                { fill: it.flat.fill, duration: unfold },
+                delay
             );
 
-            // --- Phase 2: Refold to Target ---
-            // Distinct start time for all pieces after the flat phase
+            // --- REFOLD ---
             const p2 = { t: 0 };
-
             tlRef.current.to(
                 p2,
                 {
                     t: 1,
-                    duration: 1.1,
-                    ease: "back.out(1.2)", // Springy pop up
+                    duration: 1.2,
+                    ease: "back.out(1.6)",
                     onUpdate: () => {
-                        if (polyRefs.current[i]) {
-                            polyRefs.current[i].setAttribute(
-                                "d",
-                                interp.toNext(p2.t)
-                            );
-                        }
+                        el.setAttribute("d", it.toNext(p2.t));
                     },
                 },
-                refoldStart + stagger
-            ); // Apply stagger again for refolding
+                refoldStart + delay
+            );
 
             tlRef.current.to(
-                polyRefs.current[i],
-                {
-                    fill: interp.nextColor,
-                    duration: 0.9,
-                    ease: "power1.out",
-                },
-                refoldStart + stagger
+                el,
+                { fill: it.next.fill, duration: 1 },
+                refoldStart + delay
             );
         });
     };
 
     return (
         <div className="flex flex-col items-center gap-16">
-            <div
-                ref={wrapperRef}
-                className="relative w-96 h-96 flex items-center justify-center will-change-transform"
-            >
-                <svg
-                    viewBox="0 0 200 200"
-                    className="w-full h-full overflow-visible"
-                    // Filter removed
-                >
-                    {/* Shadow Layer */}
+            <div ref={wrapperRef} className="w-96 h-96">
+                <svg viewBox="0 0 200 200" className="w-full h-full">
                     <ellipse
                         cx="100"
                         cy="180"
                         rx="70"
-                        ry="15"
-                        className="fill-black opacity-10 blur-xl transition-all duration-700"
+                        ry="14"
+                        className="fill-black/10 blur-xl"
                     />
 
-                    {/* Polygon Mesh Group */}
-                    <g
-                        className="cursor-pointer hover:scale-105 transition-transform duration-500 ease-out"
-                        onClick={changeShape}
-                    >
-                        {/* We render dynamic number of polygons based on data length */}
+                    <g onClick={changeShape} className="cursor-pointer">
                         {Array.from({ length: shapes[0].length }).map(
                             (_, i) => (
                                 <path
                                     key={i}
                                     ref={(el) => (polyRefs.current[i] = el)}
-                                    stroke="rgba(255,255,255,0.4)" // Subtle crease lines
-                                    strokeWidth="0.5"
+                                    stroke="rgba(255,255,255,0.18)"
+                                    strokeWidth="1"
+                                    vectorEffect="non-scaling-stroke"
                                     strokeLinejoin="round"
-                                    className="transition-all"
                                 />
                             )
                         )}
@@ -223,16 +176,20 @@ export default function PaperPlane({ onShapeChange }) {
                 </svg>
             </div>
 
-            {/* Button is handled by Home usually */}
             <button
                 onClick={changeShape}
-                className="px-8 py-3 -mt-20 text-sm tracking-widest uppercase font-semibold
-                           bg-white/40 backdrop-blur-md border border-white/40 
-                           text-slate-700 rounded-sm shadow-xl 
-                           hover:bg-white/60 hover:scale-105 active:scale-95 
-                           transition-all duration-300 cursor-pointer"
+                className="group relative px-10 py-4 absolute bottom-6 cursor-pointer rounded-2xl overflow-hidden transition-all duration-500 hover:scale-105 hover:shadow-[0_0_40px_rgba(255,255,255,0.6)]"
             >
-                Change Shape
+                {/* Glass/Gradient Background */}
+                <div className="absolute inset-0 bg-gradient-to-r from-amber-50/40 via-sky-100/40 to-emerald-50/40 backdrop-blur-xl border border-white/60 transition-all duration-500 group-hover:bg-opacity-70 group-hover:border-white/80"></div>
+
+                {/* Inner Glow */}
+                <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[inset_0_0_20px_rgba(255,255,255,0.5)]"></div>
+
+                {/* Text Content */}
+                <span className="relative z-10 text-slate-600 font-bold uppercase tracking-[0.2em] text-sm group-hover:text-slate-800 transition-colors duration-300">
+                    Change Shape
+                </span>
             </button>
         </div>
     );

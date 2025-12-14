@@ -1,7 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Caveat:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 @theme {
-    --font-cursive: "Cedarville Cursive", cursive;
-    --font-primary: "Outfit", sans-serif;
+    --font-cursive: "Caveat", cursive;
+    --font-primary: "dm_sans", sans-serif;
 }
+
+
+@font-face {
+    font-family: "OceanTrace";
+    src: url("/OceanTrace.ttf");
+}
+
