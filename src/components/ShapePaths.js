@@ -10,6 +10,7 @@ const sharkCols = {
     darker: "#1E40AF",
     light: "#BFDBFE",
     belly: "#F1F5F9",
+    bellyShadow: "#CBD5E1",
     shadow: "#94A3B8",
 };
 const birdCols = {
@@ -173,8 +174,6 @@ for (let y = 0; y < 10; y++) {
 export const shapes = [
     butterflyPolys,
     flatPolys,
-    birdPolys,
-    flatPolys,
     sharkPolys,
     flatPolys,
     swanPolys,
@@ -193,18 +192,8 @@ export const shapeThemes = [
         accent: "text-gray-400",
     },
     {
-        name: "Bird",
-        bg: "from-fuchsia-200 via-pink-100 to-white",
-        accent: "text-fuchsia-600",
-    },
-    {
-        name: "Fold",
-        bg: "from-gray-200 via-white to-white",
-        accent: "text-gray-400",
-    },
-    {
         name: "Shark",
-        bg: "from-blue-200 via-sky-100 to-white",
+        bg: "from-[#C2EBFF] via-[#E0F5FF] to-white",
         accent: "text-blue-600",
     },
     {

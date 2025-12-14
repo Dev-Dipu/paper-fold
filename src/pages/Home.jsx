@@ -1,23 +1,92 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import PaperPlane from "../components/PaperPlane";
 
 export default function Home() {
     const [theme, setTheme] = useState({
         bg: "from-sky-100 via-blue-50 to-white",
-        accent: "text-sky-500", // Default Shark Theme
+        accent: "text-sky-500",
     });
+
+    const paperPlaneRef = useRef(null);
+
+    const handleButtonClick = () => {
+        paperPlaneRef.current?.changeShape();
+    };
 
     return (
         <div
             className={`min-h-screen w-full flex flex-col items-center justify-between py-12 bg-gradient-to-br ${theme.bg} transition-colors duration-1000 ease-in-out relative overflow-hidden font-primary`}
         >
-            {/* Global Noise Overlay */}
+            {/* 🔹 WHITE VIGNETTE / EDGE FADE OVERLAY */}
+            {/* Center radial vignette */}
             <div
-                className="pointer-events-none absolute inset-0 z-50 opacity-[0.06] mix-blend-multiply"
+                className="absolute inset-0 z-0 pointer-events-none"
                 style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+                    background: `
+                        radial-gradient(
+                            ellipse at center,
+                            rgba(255,255,255,0) 40%,
+                            rgba(255, 255, 255, 0.7) 100%
+                        )
+                    `,
                 }}
-            ></div>
+            />
+            
+            {/* Top edge fade */}
+            <div
+                className="absolute inset-0 z-0 pointer-events-none"
+                style={{
+                    background: `
+                        linear-gradient(
+                            to bottom,
+                            rgba(255,255,255,0.6) 0%,
+                            rgba(255,255,255,0) 15%
+                        )
+                    `,
+                }}
+            />
+            
+            {/* Bottom edge fade */}
+            <div
+                className="absolute inset-0 z-0 pointer-events-none"
+                style={{
+                    background: `
+                        linear-gradient(
+                            to top,
+                            rgba(255,255,255,0.6) 0%,
+                            rgba(255,255,255,0) 15%
+                        )
+                    `,
+                }}
+            />
+            
+            {/* Left edge fade */}
+            <div
+                className="absolute inset-0 z-0 pointer-events-none"
+                style={{
+                    background: `
+                        linear-gradient(
+                            to right,
+                            rgba(255,255,255,0.6) 0%,
+                            rgba(255,255,255,0) 10%
+                        )
+                    `,
+                }}
+            />
+            
+            {/* Right edge fade */}
+            <div
+                className="absolute inset-0 z-0 pointer-events-none"
+                style={{
+                    background: `
+                        linear-gradient(
+                            to left,
+                            rgba(255,255,255,0.6) 0%,
+                            rgba(255,255,255,0) 10%
+                        )
+                    `,
+                }}
+            />
 
             {/* Top Header */}
             <div className="z-10 w-full flex justify-between items-center px-8 md:px-16 font-semibold tracking-widest text-zinc-600 uppercase relative">
@@ -30,30 +99,45 @@ export default function Home() {
                 </span>
             </div>
 
-            {/* Main Content */}
-            <div className="z-10 flex-grow flex flex-col items-center justify-center relative w-full">
-                {/* Big Cursive Title */}
+            {/* Text Layer */}
+            <div className="absolute inset-0 flex items-start justify-center z-10 pointer-events-none pt-38">
                 <h1
-                    className={`text-6xl md:text-[6rem] leading-none font-[OceanTrace] text-center ${theme.accent} transition-colors duration-1000 opacity-90 drop-shadow-sm select-none z-0 -mt-6`}
+                    className={`text-6xl md:text-[6rem] leading-none font-[OceanTrace] text-center ${theme.accent} transition-colors duration-1000 opacity-90 drop-shadow-sm select-none`}
                 >
                     origami: paper folding art
                 </h1>
+            </div>
 
-                {/* The Origami Object */}
-                <div className="transform scale-125 md:scale-150 relative z-20 -mt-6 md:-mt-12 pt-8">
-                    <PaperPlane onShapeChange={setTheme} />
+            {/* Origami Layer */}
+            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+                <div className="transform scale-125 md:scale-150 pt-8 pointer-events-auto">
+                    <PaperPlane ref={paperPlaneRef} onShapeChange={setTheme} />
                 </div>
             </div>
+
+            {/* Button Layer */}
+            <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+                <div className="transform scale-125 md:scale-150 mt-[40rem] pointer-events-auto">
+                    <button
+                        onClick={handleButtonClick}
+                        className="group relative px-6 py-2 cursor-pointer rounded-md overflow-hidden transition-all duration-500 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.1)] hover:shadow-[0_8px_25px_-4px_rgba(0,0,0,0.15)]"
+                    >
+                        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-sky-50/90 to-white/90 backdrop-blur-xl border border-white/80 transition-all duration-500" />
+                        <div className="absolute inset-0 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[inset_0_0_20px_rgba(255,255,255,0.8)]" />
+                        <span className="relative z-10 text-slate-500 font-bold uppercase tracking-[0.2em] text-[10px] group-hover:text-slate-700 transition-colors duration-300">
+                            Change Shape
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <div className="flex-grow"></div>
 
             {/* Footer */}
             <div className="z-10 w-full flex justify-between items-end px-8 md:px-16 font-semibold tracking-widest text-slate-800 uppercase font-primary">
                 <span>Contact Us.</span>
-                {/* Description Text */}
-                <p className="text-[10px] md:text-sm text-center w-2/5 text-slate-500  font-primary font-semibold mt-8 ">
-                    Origami is a paper-folding art where birds, animals, and
-                    creative shapes are created using simple folds. It is a fun,
-                    calming, and creative activity that transforms an ordinary
-                    piece of paper into a work of art.
+                <p className="text-[14px] md:text-[14px] text-center w-2/5 text-slate-500 font-normal normal-case tracking-normal mb-6">
+                    origami is a paper-folding art where birds, animals, and creative shapes are created using simple folds. it is a fun, calming, and creative activity that transforms an ordinary piece of paper into a work of art.
                 </p>
                 <span>Sound On/Off</span>
             </div>
